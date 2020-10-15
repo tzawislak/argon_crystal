@@ -1,7 +1,7 @@
 CXX = g++
-CXXFLAGS = -Wall -std=c++11
+CXXFLAGS = -Wall -pedantic -std=c++11
 
-SRCS = argon.cpp functions.cpp
+SRCS = main.cpp argon.cpp functions.cpp
 OBJS = $(SRCS:.c=.o)
 
 

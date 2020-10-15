@@ -1,32 +1,56 @@
+#ifndef _argon_h_
+#define _argon_h_
+
 #include <iostream>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <random>
 #include <string.h>
 
+#define PI 3.14159
 
-const int NPARAMS = 13 ;
-
+// I/O FILE PATHS
 const std::string r_output_path = "output/r_output.txt";
 const std::string p_output_path = "output/p_output.txt";
-/*
-enum params{
-  double n;
-  double m;
-  double e;
-  double R;
-  double f;
-  double L;
-  double a;
-  double T_0;
-  double tau;
-  double S_o;
-  double S_d;
-  double S_out;
-  double S_xyz;
+const std::string F_output_path = "output/F_output.txt";
+const std::string log_output_path = ".log/last_run.txt";
+const std::string params_input_path = "input/params.txt";
+
+// RANDOM NUMBER GENERATOR:
+static std::random_device rd;
+static std::mt19937 gen(rd());
+
+class Parameters{
+  public:
+    int N, n;
+    double k, m, e, R, f, L, a, T_0, tau, S_o, S_d, S_out, S_xyz;
+    Parameters();
+    ~Parameters();
 };
 
+class State{
+  public:
+    double P=0, V=0;   // PRESSURE, POTENTIAL
+    double* p[3];
+    double* r[3];
+    double* F[3];
+    int N; // THE SAME N AS IN PARAMS, BUT HELD HERE FOR CONVENIENCE
+    State();
+    State(int _N);
+    ~State();
+    void printMomenta();
+    void printCoordinates();
+    void printForces();
+};
 
-// READ PARAMETERS FROM input/params.txt
-struct params ReadParameters();
-*/
+// FUNCTIONS
+void SetInitialCoordAndMomenta(Parameters pars, State &st);
+void OneIteration(Parameters pars, State &st);
+
+double potentialS( double f, double L, double ri );
+double potentialP( double R, double rij, double epsilon );
+double forceS( double f, double L, double ri, double rii );
+double forceP( double R, double rij, double epsilon, double riMrj );
+
+#endif

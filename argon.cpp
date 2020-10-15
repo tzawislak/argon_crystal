@@ -1,60 +1,92 @@
-
 #include "argon.h"
 
+/*
 
-int main(){
-  static std::random_device rd;
-  static std::mt19937 gen(rd());
+      STATE CLASS
 
-  FILE* r_output = fopen(r_output_path.c_str(), "w");
+*/
+
+State::State(){}
+
+State::State(int _N){
+  N = _N;
+  for (int i = 0; i < 3; i++) {
+    p[i] = (double*) malloc( sizeof(double)*_N );
+    r[i] = (double*) malloc( sizeof(double)*_N );
+    F[i] = (double*) malloc( sizeof(double)*_N );
+  }
+}
+
+State::~State(){
+  for (size_t i = 0; i < 3; i++) {
+    free( p[i] );
+    free( r[i] );
+    free( F[i] );
+  }
+}
+
+void State::printMomenta(){
   FILE* p_output = fopen(p_output_path.c_str(), "w");
+  for (int i = 0; i < N; i++)   fprintf(p_output, "%lf\t%lf\t%lf\n", p[0][i], p[1][i], p[2][i]);
+  fclose( p_output );
+}
+void State::printCoordinates(){
+  FILE* r_output = fopen(r_output_path.c_str(), "w");
+  for (int i = 0; i < N; i++)   fprintf(r_output, "%lf\t%lf\t%lf\n", r[0][i], r[1][i], r[2][i]);
+  fclose( r_output );
+}
+void State::printForces(){
+  FILE* F_output = fopen(F_output_path.c_str(), "w");
+  for (int i = 0; i < N; i++)   fprintf(F_output, "%lf\t%lf\t%lf\n", F[0][i], F[1][i], F[2][i]);
+  fclose( F_output );
+}
 
+/*
 
-  int n=55;
-  int N = n*n*n;
-  double a=0.38;
-  double k=1.;
-  double T0=1.;
-  double m=1.;
+      PARAMETERS CLASS
 
-  double r[N][3];
-  double p[N][3];
+*/
 
-  double p_CM[3] = {0., 0., 0.}; // CENTER OF MASS MOMENTUM
+Parameters::~Parameters(){}
 
-  for(int i0=0; i0<n; ++i0){
-    for(int i1=0; i1<n; ++i1){
-      for(int i2=0; i2<n; ++i2){
-        // COORDINATES
-        int i = i0 + n*i1 + n*n*i2; // ITERATOR THROUGH ALL PARTIICLES
+Parameters::Parameters(){
+  FILE* file_params = fopen(params_input_path.c_str(), "r");
+  FILE* file_log    = fopen(  log_output_path.c_str(), "w");
+	char s[256];      // comment to be discarded
 
-        r[i][0] = a/2. * (2.*i0 + i1 + i2 - 2.*n + 2.);
-        r[i][1] = a*sqrt(3)/2. * (i1 - n/2. + 0.5) + a*sqrt(3)/6. * (i2 - 0.5*n + 0.5);
-        r[i][2] = a*sqrt(2./3.) * (i2 - 0.5*n + 0.5);
-        fprintf(r_output, "%lf\t%lf\t%lf\n", r[i][0], r[i][1], r[i][2]);
+  fprintf(file_log, "Initial parameters:\n");
 
-        // MOMENTA
-        std::uniform_real_distribution<double> dis(0.0,1.0);
-        for (int I3 = 0; I3 < 3; ++I3) p[i][I3] = sqrt( -1* m * k *T0 * log( dis(gen) ) );
-        // SIGN OF PARTICULAR MOMENTUM COORDINATES
-        for (int I3 = 0; I3 < 3; ++I3) p[i][I3] *= ( dis(gen) < 0.5 ) ? -1 : 1;
-        // CALCULATE CENTER OF MASS MOMENTUM
-        for (int I3 = 0; I3 < 3; ++I3) p_CM[I3] += p[i][I3];
-      }
-    }
-  }
+	fscanf(file_params, "%i %s", &n, s);
+  fprintf(file_log, "%s\t%i\n", s, n);
+  fscanf(file_params, "%lf %s", &m, s);
+  fprintf(file_log, "%s\t%lf\n", s, m);
+  fscanf(file_params, "%lf %s", &k, s);
+  fprintf(file_log, "%s\t%lf\n", s, k);
+  fscanf(file_params, "%lf %s", &e, s);
+  fprintf(file_log, "%s\t%lf\n", s, e);
+  fscanf(file_params, "%lf %s", &R, s);
+  fprintf(file_log, "%s\t%lf\n", s, R);
+  fscanf(file_params, "%lf %s", &f, s);
+  fprintf(file_log, "%s\t%lf\n", s, f);
+  fscanf(file_params, "%lf %s", &L, s);
+  fprintf(file_log, "%s\t%lf\n", s, L);
+  fscanf(file_params, "%lf %s", &a, s);
+  fprintf(file_log, "%s\t%lf\n", s, a);
+  fscanf(file_params, "%lf %s", &T_0, s);
+  fprintf(file_log, "%s\t%lf\n", s, T_0);
+  fscanf(file_params, "%lf %s", &tau, s);
+  fprintf(file_log, "%s\t%lf\n", s, tau);
+  fscanf(file_params, "%lf %s", &S_o, s);
+  fprintf(file_log, "%s\t%lf\n", s, S_o);
+  fscanf(file_params, "%lf %s", &S_d, s);
+  fprintf(file_log, "%s\t%lf\n", s, S_d);
+  fscanf(file_params, "%lf %s", &S_out, s);
+  fprintf(file_log, "%s\t%lf\n", s, S_out);
+  fscanf(file_params, "%lf %s", &S_xyz, s);
+  fprintf(file_log, "%s\t%lf\n", s, S_xyz);
 
-  // SHIFT ALL MOMENTUM COORDINATES TO ENSURE CENTER OF MASS BEING AT REST
-  // AND PRINT THE RESULTS
-  for(int i=0; i<N; ++i){
-    for (int I3 = 0; I3 < 3; ++I3)  p[i][I3] -= p_CM[I3] / N;
-    fprintf(r_output, "%lf\t%lf\t%lf\n", r[i][0], r[i][1], r[i][2]);
-    fprintf(p_output, "%lf\t%lf\t%lf\n", p[i][0], p[i][1], p[i][2]);
-  }
+  N = n * n * n;
 
-
-  fclose(r_output);
-  fclose(p_output);
-
-  return 0;
+	fclose(file_params);
+	fclose(file_log);
 }
