@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -Wall -pedantic -std=c++11
+CXXFLAGS =  -pedantic -std=c++11
 
 SRCS = main.cpp argon.cpp functions.cpp
 OBJS = $(SRCS:.c=.o)

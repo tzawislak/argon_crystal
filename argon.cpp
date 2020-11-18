@@ -25,21 +25,21 @@ State::~State(){
   }
 }
 
-void State::printMomenta(){
-  FILE* p_output = fopen(p_output_path.c_str(), "w");
-  for (int i = 0; i < N; i++)   fprintf(p_output, "%lf\t%lf\t%lf\n", p[0][i], p[1][i], p[2][i]);
-  fclose( p_output );
+void State::printMomenta(FILE* p_output, double t){
+  for (int i = 0; i < N; i++)   fprintf(p_output, "%.3le\t%.3le\t%.3le\n", p[0][i], p[1][i], p[2][i]);
 }
-void State::printCoordinates(){
-  FILE* r_output = fopen(r_output_path.c_str(), "w");
-  for (int i = 0; i < N; i++)   fprintf(r_output, "%lf\t%lf\t%lf\n", r[0][i], r[1][i], r[2][i]);
-  fclose( r_output );
+void State::printCoordinates(FILE* r_output, double t){
+  for (int i = 0; i < N; i++)   fprintf(r_output, "%.3le\t%.3le\t%.3le\n", r[0][i], r[1][i], r[2][i]); // add E_kin to saved variables here. E_kin = p^2/2m
+  fprintf(r_output, "\n\n");
 }
-void State::printForces(){
-  FILE* F_output = fopen(F_output_path.c_str(), "w");
-  for (int i = 0; i < N; i++)   fprintf(F_output, "%lf\t%lf\t%lf\n", F[0][i], F[1][i], F[2][i]);
-  fclose( F_output );
+void State::printForces(FILE* F_output, double t){
+  for (int i = 0; i < N; i++)   fprintf(F_output, "%.3le\t%.3le\t%.3le\n", F[0][i], F[1][i], F[2][i]);
 }
+void State::printPVHTt(FILE* St_output, double t){
+  //fprintf(St_output, "%.3le\t%.3le\n", t, T );
+  fprintf(St_output, "%.3le\t%.3le\t%.3le\t%.3le\t%.3le\n", t, H, V, T, P );
+}
+
 
 /*
 
@@ -58,10 +58,10 @@ Parameters::Parameters(){
 
 	fscanf(file_params, "%i %s", &n, s);
   fprintf(file_log, "%s\t%i\n", s, n);
-  fscanf(file_params, "%lf %s", &m, s);
-  fprintf(file_log, "%s\t%lf\n", s, m);
   fscanf(file_params, "%lf %s", &k, s);
   fprintf(file_log, "%s\t%lf\n", s, k);
+  fscanf(file_params, "%lf %s", &m, s);
+  fprintf(file_log, "%s\t%lf\n", s, m);
   fscanf(file_params, "%lf %s", &e, s);
   fprintf(file_log, "%s\t%lf\n", s, e);
   fscanf(file_params, "%lf %s", &R, s);
@@ -76,14 +76,14 @@ Parameters::Parameters(){
   fprintf(file_log, "%s\t%lf\n", s, T_0);
   fscanf(file_params, "%lf %s", &tau, s);
   fprintf(file_log, "%s\t%lf\n", s, tau);
-  fscanf(file_params, "%lf %s", &S_o, s);
-  fprintf(file_log, "%s\t%lf\n", s, S_o);
-  fscanf(file_params, "%lf %s", &S_d, s);
-  fprintf(file_log, "%s\t%lf\n", s, S_d);
-  fscanf(file_params, "%lf %s", &S_out, s);
-  fprintf(file_log, "%s\t%lf\n", s, S_out);
-  fscanf(file_params, "%lf %s", &S_xyz, s);
-  fprintf(file_log, "%s\t%lf\n", s, S_xyz);
+  fscanf(file_params, "%i %s", &S_o, s);
+  fprintf(file_log, "%s\t%i\n", s, S_o);
+  fscanf(file_params, "%i %s", &S_d, s);
+  fprintf(file_log, "%s\t%i\n", s, S_d);
+  fscanf(file_params, "%i %s", &S_out, s);
+  fprintf(file_log, "%s\t%i\n", s, S_out);
+  fscanf(file_params, "%i %s", &S_xyz, s);
+  fprintf(file_log, "%s\t%i\n", s, S_xyz);
 
   N = n * n * n;
 

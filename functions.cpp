@@ -1,24 +1,72 @@
 #include "argon.h"
 
 void OneIteration(Parameters pars, State &st){
+  double Ekin=0;
+
+  for (int i = 0; i < pars.N; i++)
+    Ekin += pow(st.p[0][i], 2) + pow(st.p[1][i], 2) + pow(st.p[2][i], 2) ;
+
   for (int i = 0; i < pars.N; i++) {
-
-    double riabs = sqrt( st.r[0][i]*st.r[0][i] + st.r[1][i]*st.r[1][i] + st.r[2][i]*st.r[2][i] );
-    st.V += potentialS( pars.f, pars.L, riabs );
-    for (int i3 = 0; i3 < 3; i3++) st.F[i3][i] = forceS( pars.f, pars.L, st.r[i3][i], riabs) ;
-    st.P += 1./(4. * PI * pars.L * pars.L) * sqrt( st.F[0][i]*st.F[0][i] + st.F[1][i]*st.F[1][i] + st.F[2][i]*st.F[2][i] );
-
-    for (int j = 0; j < i; j++) {
-
-      double rij = sqrt( pow(st.r[0][i]-st.r[0][j], 2) + pow(st.r[1][i]-st.r[1][j], 2) + pow(st.r[2][i]-st.r[2][j], 2) );
-      st.V += potentialP( pars.R, rij, pars.e );
-      for (int i3 = 0; i3 < 3; i3++){
-        double dF = forceP( pars.R, rij, pars.e, st.r[i3][i]-st.r[i3][j]);
-        st.F[i3][i] += dF;
-        st.F[i3][j] -= dF;
-      }
+    // UPDATE MOMENTA AND COORDINATES
+    for (int i3 = 0; i3 < 3; i3++){
+      st.p[i3][i] += 0.5 * st.F[i3][i] * pars.tau; //         p(t+0.5 tau)
+      st.r[i3][i] += 1./pars.m * st.p[i3][i] * pars.tau; //   r(t+tau)
     }
   }
+
+
+  //----------------- CALALCULATE PRESSURE AND POTENTIAL -----------------------
+  CalculateVPF(pars, st);
+  //----------------------------------------------------------------------------
+  for (int i = 0; i < pars.N; i++)
+    for (int i3 = 0; i3 < 3; i3++) st.p[i3][i] += 0.5 * st.F[i3][i] * pars.tau; //         p(t+ tau)
+
+  // ---------------- CALCULATE TEMPERATURE AND TOTAL ENERGY  ------------------
+  st.T = 2./(3.*pars.N*pars.k*2.*pars.m) * Ekin;
+  //std::cout << "T:" << st.T << "V: " << st.V << std::endl;
+  st.H = Ekin / (2.*pars.m) + st.V;
+
+}
+
+
+
+
+
+
+void CalculateVPF(Parameters pars, State &st){
+  st.V = 0;
+  st.P = 0;
+  //  SINGLE PARTICLE INTERACTION LOOP
+  for (int i = 0; i < pars.N; i++) {
+    // |r_i|
+    double riabs = sqrt( st.r[0][i]*st.r[0][i] + st.r[1][i]*st.r[1][i] + st.r[2][i]*st.r[2][i] );
+    // V_s
+    st.V += potentialS( pars.f, pars.L, riabs );
+    // F_s
+    for (int i3 = 0; i3 < 3; i3++) st.F[i3][i] = forceS( pars.f, pars.L, riabs, st.r[i3][i]) ;
+    // PRESSURE
+    st.P += 1./(4. * PI * pars.L * pars.L) * sqrt( st.F[0][i]*st.F[0][i] + st.F[1][i]*st.F[1][i] + st.F[2][i]*st.F[2][i] );
+    //  INTER-PARTICLE INTERACTION LOOP
+    for (int j = 0; j < i; j++) {
+      // |r_i - r_j|
+      double rij = sqrt( pow(st.r[0][i]-st.r[0][j], 2) + pow(st.r[1][i]-st.r[1][j], 2) + pow(st.r[2][i]-st.r[2][j], 2) );
+      // V_p
+      st.V += potentialP( pars.R, rij, pars.e );
+      // F_p
+      for (int i3 = 0; i3 < 3; i3++){
+        double dF = forceP( pars.R, rij, pars.e, st.r[i3][i]-st.r[i3][j]);
+        //std::cout << dF << std::endl;
+        st.F[i3][i] += dF;
+        st.F[i3][j] -= dF;
+
+      }
+    }
+
+
+  }//
+//  for (int i = 0; i < pars.N; i++) std::cout << i << '\t' <<
+//  sqrt( st.F[0][i]*st.F[0][i] + st.F[1][i]*st.F[1][i] + st.F[2][i]*st.F[2][i] ) << std::endl;
+
 }
 
 
@@ -60,14 +108,15 @@ double potentialS( double f, double L, double ri ){
 }
 
 double potentialP( double R, double rij, double epsilon ){
-  return epsilon * ( pow( R / rij , 12) - 2*pow( R / rij , 6) ) ;
+  return epsilon * ( pow( R / rij , 12.) - 2*pow( R / rij , 6.) ) ;
 }
 
-double forceS( double f, double L, double ri, double rii ){
-  if( ri >= L ) return  f * (ri-L) * rii / ri;
+double forceS( double f, double L, double ri, double ri_i ){
+  if( ri >= L ) return  f * (L-ri) * ri_i / ri;
   return 0.;
 }
 
 double forceP( double R, double rij, double epsilon, double riMrj ){
-  return 12*epsilon * ( pow( R / rij , 12) - pow( R / rij , 6) ) * riMrj/( rij * rij) ;
+  //std::cout << 12*epsilon * ( pow( R / rij , 12) - pow( R / rij , 6) ) * riMrj/(rij * rij)  << std::endl;
+  return 12*epsilon * ( pow( R / rij , 12.) - pow( R / rij , 6.) ) * riMrj/(rij * rij) ;
 }
